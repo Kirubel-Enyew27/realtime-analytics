@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Real-Time Analytics Dashboard</title>
+        <style>
+            :root {
+                --bg: #0b0f14;
+                --panel: #0f1520;
+                --panel-2: #121a27;
+                --ink: #e6edf3;
+                --muted: #9fb0c4;
+                --line: #1b2636;
+                --accent: #2d7ff9;
+                --accent-2: #2bd97f;
+                --accent-3: #f9b233;
+                --shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+            }
+            * { box-sizing: border-box; }
+            body {
+                margin: 0;
+                padding: 28px;
+                font-family: "Space Grotesk", "Avenir Next", "Futura", sans-serif;
+                color: var(--ink);
+                background:
+                    radial-gradient(700px 500px at 10% -10%, rgba(45, 127, 249, 0.18), transparent 60%),
+                    radial-gradient(900px 600px at 110% -20%, rgba(43, 217, 127, 0.18), transparent 55%),
+                    var(--bg);
+            }
+            h1, h2 { margin: 0 0 12px 0; }
+            h1 { font-size: 30px; letter-spacing: 0.3px; }
+            h2 {
+                font-size: 13px;
+                text-transform: uppercase;
+                color: var(--muted);
+                letter-spacing: 1.4px;
+            }
+            .topbar {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 16px;
+            }
+            .badge {
+                padding: 6px 10px;
+                border-radius: 999px;
+                border: 1px solid var(--line);
+                background: linear-gradient(120deg, rgba(45, 127, 249, 0.2), rgba(43, 217, 127, 0.15));
+                font-size: 12px;
+                color: var(--muted);
+            }
+            .grid {
+                display: grid;
+                grid-template-columns: repeat(12, 1fr);
+                gap: 14px;
+            }
+            .card {
+                background: linear-gradient(180deg, rgba(18, 26, 39, 0.95), rgba(15, 21, 32, 0.95));
+                border: 1px solid var(--line);
+                border-radius: 16px;
+                padding: 16px 18px;
+                box-shadow: var(--shadow);
+            }
+            .card.glow {
+                position: relative;
+                overflow: hidden;
+            }
+            .card.glow::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+                background: linear-gradient(120deg, rgba(45, 127, 249, 0.08), rgba(43, 217, 127, 0.05));
+                opacity: 0.8;
+                pointer-events: none;
+            }
+            .span-6 { grid-column: span 6; }
+            .span-4 { grid-column: span 4; }
+            .span-8 { grid-column: span 8; }
+            .span-12 { grid-column: span 12; }
+            .metrics {
+                display: grid;
+                grid-template-columns: repeat(7, minmax(0, 1fr));
+                gap: 10px;
+            }
+            .metric {
+                padding: 10px 12px;
+                border: 1px solid var(--line);
+                border-radius: 12px;
+                background: rgba(13, 18, 28, 0.8);
+                position: relative;
+                overflow: hidden;
+            }
+            .metric::before {
+                content: "";
+                position: absolute;
+                inset: 0;
+                background: radial-gradient(160px 80px at 10% -20%, rgba(45, 127, 249, 0.25), transparent 60%);
+                opacity: 0.4;
+            }
+            .metric .label {
+                display: block;
+                font-size: 11px;
+                color: var(--muted);
+                text-transform: uppercase;
+                letter-spacing: 1px;
+            }
+            .metric .value {
+                font-size: 18px;
+                font-weight: 600;
+                margin-top: 6px;
+                transition: transform 120ms ease, color 120ms ease;
+            }
+            .pulse {
+                animation: pulse 420ms ease;
+            }
+            @keyframes pulse {
+                0% { transform: scale(1); color: var(--ink); }
+                40% { transform: scale(1.05); color: #ffffff; }
+                100% { transform: scale(1); color: var(--ink); }
+            }
+            .filters {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 12px;
+            }
+            label {
+                font-size: 11px;
+                text-transform: uppercase;
+                color: var(--muted);
+                letter-spacing: 1px;
+            }
+            select, input {
+                width: 100%;
+                margin-top: 6px;
+                padding: 8px 10px;
+                border-radius: 10px;
+                border: 1px solid var(--line);
+                font-size: 13px;
+                background: #0c121c;
+                color: var(--ink);
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 13px;
+            }
+            th, td {
+                padding: 8px 10px;
+                border-bottom: 1px solid var(--line);
+                text-align: left;
+            }
+            tbody tr {
+                transition: background 140ms ease;
+            }
+            tbody tr:hover {
+                background: rgba(45, 127, 249, 0.08);
+            }
+            th {
+                color: var(--muted);
+                text-transform: uppercase;
+                font-size: 11px;
+                letter-spacing: 1px;
+            }
+            pre {
+                margin: 0;
+                padding: 10px 12px;
+                border-radius: 12px;
+                background: #0c121c;
+                border: 1px solid var(--line);
+                font-size: 12px;
+                overflow: auto;
+            }
+            .legend {
+                display: flex;
+                gap: 14px;
+                font-size: 12px;
+                color: var(--muted);
+                margin-top: 10px;
+            }
+            .chart-pulse {
+                animation: chartGlow 500ms ease;
+            }
+            @keyframes chartGlow {
+                0% { box-shadow: none; }
+                40% { box-shadow: 0 0 0 2px rgba(45, 127, 249, 0.2); }
+                100% { box-shadow: none; }
+            }
+            .swatch {
+                width: 10px;
+                height: 10px;
+                border-radius: 999px;
+                display: inline-block;
+                margin-right: 6px;
+            }
+            .swatch.count { background: var(--accent); }
+            .swatch.total { background: var(--accent-2); }
+            .swatch.warn { background: var(--accent-3); }
+            @media (max-width: 1100px) {
+                .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+            }
+            @media (max-width: 900px) {
+                body { padding: 18px; }
+                .span-6, .span-4, .span-8, .span-12 { grid-column: span 12; }
+                .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+                .filters { grid-template-columns: 1fr; }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="topbar">
+            <h1>Analytics Dashboard</h1>
+            <div class="badge">Live Stream</div>
+        </div>
+
+        <div class="grid">
+            <div class="card span-12 glow">
+                <div class="metrics">
+                    <div class="metric">
+                        <span class="label">Event Count</span>
+                        <span class="value" id="count">0</span>
+                    </div>
+                    <div class="metric">
+                        <span class="label">Events/sec (10s)</span>
+                        <span class="value" id="eps">0</span>
+                    </div>
+                    <div class="metric">
+                        <span class="label">Total Value</span>
+                        <span class="value" id="total">0</span>
+                    </div>
+                    <div class="metric">
+                        <span class="label">Average Value</span>
+                        <span class="value" id="avg">0</span>
+                    </div>
+                    <div class="metric">
+                        <span class="label">Min Value</span>
+                        <span class="value" id="min">0</span>
+                    </div>
+                    <div class="metric">
+                        <span class="label">Max Value</span>
+                        <span class="value" id="max">0</span>
+                    </div>
+                    <div class="metric">
+                        <span class="label">Last Event Time</span>
+                        <span class="value" id="lastTime">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card span-12">
+                <h2>Time Series (Last 60s)</h2>
+                <canvas id="series" width="900" height="260"></canvas>
+                <div class="legend">
+                    <span><span class="swatch count"></span>Count</span>
+                    <span><span class="swatch total"></span>Total</span>
+                </div>
+            </div>
+
+            <div class="card span-12">
+                <h2>Filters</h2>
+                <div class="filters">
+                    <div>
+                        <label>
+                            Type
+                            <select id="typeFilter">
+                                <option value="">All</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div>
+                        <label>
+                            Min Value
+                            <input id="minFilter" type="number" step="0.01" />
+                        </label>
+                    </div>
+                    <div>
+                        <label>
+                            Max Value
+                            <input id="maxFilter" type="number" step="0.01" />
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card span-6">
+                <h2>Last Event</h2>
+                <pre id="lastEvent">-</pre>
+            </div>
+
+            <div class="card span-6">
+                <h2>Event Type Breakdown</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Count</th>
+                            <th>Total Value</th>
+                        </tr>
+                    </thead>
+                    <tbody id="typeBreakdown"></tbody>
+                </table>
+            </div>
+
+            <div class="card span-12">
+                <h2>Recent Events</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Type</th>
+                            <th>Value</th>
+                            <th>Created</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentEvents"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <script>
+            const scheme = location.protocol === "https:" ? "wss" : "ws";
+            const ws = new WebSocket(`${scheme}://${location.host}/ws`);
+            ws.onmessage = function(event) {
+                let data = JSON.parse(event.data)
+
+                updateMetric("count", data.event_count)
+                updateMetric("eps", data.events_per_sec.toFixed(2))
+                updateMetric("total", data.total_value.toFixed(2))
+                updateMetric("avg", data.average_value.toFixed(2))
+                updateMetric("min", data.min_value.toFixed(2))
+                updateMetric("max", data.max_value.toFixed(2))
+                updateMetric("lastTime", data.last_event_time || "-")
+
+                if (data.last_event) {
+                    document.getElementById("lastEvent").textContent = JSON.stringify(data.last_event, null, 2)
+                } else {
+                    document.getElementById("lastEvent").textContent = "-"
+                }
+
+                const typeSelect = document.getElementById("typeFilter")
+                const knownTypes = Object.keys(data.type_counts || {}).sort()
+                const existing = new Set(Array.from(typeSelect.options).map(o => o.value))
+                for (const t of knownTypes) {
+                    if (!existing.has(t)) {
+                        const opt = document.createElement("option")
+                        opt.value = t
+                        opt.textContent = t
+                        typeSelect.appendChild(opt)
+                    }
+                }
+
+                const breakdown = document.getElementById("typeBreakdown")
+                breakdown.textContent = ""
+                for (const t of knownTypes) {
+                    const tr = document.createElement("tr")
+                    const total = (data.type_totals && data.type_totals[t]) || 0
+                    tr.innerHTML = `
+                        <td>${t}</td>
+                        <td>${data.type_counts[t]}</td>
+                        <td>${total.toFixed(2)}</td>
+                    `
+                    breakdown.appendChild(tr)
+                }
+
+                drawSeries(document.getElementById("series"), data.series || [])
+
+                const tbody = document.getElementById("recentEvents")
+                tbody.textContent = ""
+                const typeFilter = document.getElementById("typeFilter").value
+                const minFilter = parseFloat(document.getElementById("minFilter").value)
+                const maxFilter = parseFloat(document.getElementById("maxFilter").value)
+                const hasMin = !Number.isNaN(minFilter)
+                const hasMax = !Number.isNaN(maxFilter)
+                for (const ev of data.recent_events || []) {
+                    if (typeFilter && ev.type !== typeFilter) continue
+                    if (hasMin && ev.value < minFilter) continue
+                    if (hasMax && ev.value > maxFilter) continue
+                    const tr = document.createElement("tr")
+                    tr.innerHTML = `
+                        <td>${ev.id}</td>
+                        <td>${ev.type}</td>
+                        <td>${ev.value.toFixed(2)}</td>
+                        <td>${ev.created_at}</td>
+                    `
+                    tbody.appendChild(tr)
+                }
+            }
+
+            function updateMetric(id, value) {
+                const el = document.getElementById(id)
+                if (!el) return
+                const prev = el.textContent
+                el.textContent = value
+                if (prev !== value) {
+                    el.classList.remove("pulse")
+                    void el.offsetWidth
+                    el.classList.add("pulse")
+                }
+            }
+
+            function drawSeries(canvas, series) {
+                if (!canvas) return
+                const ctx = canvas.getContext("2d")
+                const w = canvas.width
+                const h = canvas.height
+                ctx.clearRect(0, 0, w, h)
+                ctx.fillStyle = "#fff"
+                ctx.fillRect(0, 0, w, h)
+                ctx.strokeStyle = "#e5e5e5"
+                ctx.beginPath()
+                for (let i = 0; i <= 4; i++) {
+                    const y = (h / 4) * i
+                    ctx.moveTo(0, y)
+                    ctx.lineTo(w, y)
+                }
+                ctx.stroke()
+
+                if (!series.length) return
+                const maxCount = Math.max(...series.map(p => p.count))
+                const maxTotal = Math.max(...series.map(p => p.total))
+                const pad = 24
+                const plotW = w - pad * 2
+                const plotH = h - pad * 2
+
+                const countScale = maxCount === 0 ? 1 : maxCount
+                const totalScale = maxTotal === 0 ? 1 : maxTotal
+
+                ctx.strokeStyle = "#1f77b4"
+                ctx.beginPath()
+                series.forEach((p, i) => {
+                    const x = pad + (plotW * i) / Math.max(1, series.length - 1)
+                    const y = pad + plotH - (p.count / countScale) * plotH
+                    if (i === 0) ctx.moveTo(x, y)
+                    else ctx.lineTo(x, y)
+                })
+                ctx.stroke()
+
+                ctx.strokeStyle = "#ff7f0e"
+                ctx.beginPath()
+                series.forEach((p, i) => {
+                    const x = pad + (plotW * i) / Math.max(1, series.length - 1)
+                    const y = pad + plotH - (p.total / totalScale) * plotH
+                    if (i === 0) ctx.moveTo(x, y)
+                    else ctx.lineTo(x, y)
+                })
+                ctx.stroke()
+
+                ctx.fillStyle = "#333"
+                ctx.font = "12px sans-serif"
+                ctx.fillText("Count", pad, pad - 6)
+                ctx.fillStyle = "#ff7f0e"
+                ctx.fillText("Total", pad + 52, pad - 6)
+
+                canvas.classList.remove("chart-pulse")
+                void canvas.offsetWidth
+                canvas.classList.add("chart-pulse")
+            }
+        </script>
+    </body>
+</html>
